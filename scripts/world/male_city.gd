@@ -18,8 +18,13 @@ func _ready() -> void:
 	_rng.seed = 4157309
 	_create_materials()
 	_create_ocean()
-	_create_island_ground()
 	var map_data: Dictionary = OSMReader.read_export(OSM_GEOJSON_PATH, ORIGIN_LATITUDE, ORIGIN_LONGITUDE)
+	var island_outline := _island_outline()
+	if not map_data["coastlines"].is_empty():
+		var coastline = _largest_closed_coastline(map_data["coastlines"])
+		if coastline.size() >= 8:
+			island_outline = coastline
+	_create_island_ground(island_outline)
 	if map_data["roads"].is_empty():
 		_build_original_street_network()
 	else:
@@ -68,8 +73,7 @@ func _create_ocean() -> void:
 	add_child(water)
 
 
-func _create_island_ground() -> void:
-	var island := _island_outline()
+func _create_island_ground(island: PackedVector2Array) -> void:
 	var indices := Geometry2D.triangulate_polygon(island)
 	var surface := SurfaceTool.new()
 	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -114,6 +118,32 @@ func _island_outline() -> PackedVector2Array:
 		Vector2(-280, 350), Vector2(-560, 310), Vector2(-780, 245),
 		Vector2(-900, 120)
 	])
+
+
+func _largest_closed_coastline(coastlines: Array) -> PackedVector2Array:
+	var largest := PackedVector2Array()
+	var largest_area := 0.0
+	for coastline in coastlines:
+		if not coastline is PackedVector2Array:
+			continue
+		var ring: PackedVector2Array = coastline
+		if ring.size() < 8:
+			continue
+		if ring[0].distance_squared_to(ring[ring.size() - 1]) > 25.0:
+			ring.append(ring[0])
+		else:
+			ring.remove_at(ring.size() - 1)
+			ring.append(ring[0])
+		var area := 0.0
+		for index in ring.size() - 1:
+			area += ring[index].x * ring[index + 1].y - ring[index + 1].x * ring[index].y
+		area = absf(area) * 0.5
+		if area > largest_area:
+			largest_area = area
+			largest = ring
+	if largest.size() > 0:
+		largest.remove_at(largest.size() - 1)
+	return largest
 
 
 func _build_original_street_network() -> void:

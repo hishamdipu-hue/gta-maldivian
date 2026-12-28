@@ -6,3 +6,5 @@ build/
 *.jks
 local.properties
 __pycache__/
+data/osm/*.pbf
+data/imported/male_osm.geojson

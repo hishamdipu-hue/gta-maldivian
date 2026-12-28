@@ -38,6 +38,11 @@ jobs:
             "platforms;android-36" \
             "build-tools;36.1.0"
 
+      - name: Install OSM PBF converter
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends osmium-tool
+
       - name: Install Godot 4.8 and Android export templates
         shell: bash
         run: |

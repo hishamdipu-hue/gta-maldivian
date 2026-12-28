@@ -1,9 +1,14 @@
-No OpenStreetMap extract is bundled with this project yet.
+No OpenStreetMap extract is currently available in the project worktree.
 
 Drop an uncompressed .osm XML or .geojson extract in data/osm/. Run
 `python scripts/tools/import_male_osm.py` from the Godot project directory;
 the generated runtime FeatureCollection is written to
 data/imported/male_osm.geojson. The runtime uses this output when it exists.
+For the uploaded Maldives PBF named `maldives-261227.osm.pbf`, place it at
+`data/osm/maldives-261227.osm.pbf`; the converter requires `osmium-tool` and
+clips to the documented Malé bounds before export. Raw PBF and generated map
+data are excluded from Git so large/licensed extracts are not published
+accidentally.
 
 Before adding or redistributing OSM-derived data, record its source URL,
 extraction date, geographic bounds, and applicable OpenStreetMap attribution

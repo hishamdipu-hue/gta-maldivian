@@ -6,7 +6,10 @@ from __future__ import annotations
 import argparse
 import json
 import math
+import shutil
+import subprocess
 import sys
+import tempfile
 import xml.etree.ElementTree as ET
 from collections import defaultdict
 from pathlib import Path
@@ -282,10 +285,12 @@ def convert(source: Path, destination: Path) -> dict[str, int]:
     suffixes = "".join(source.suffixes).lower()
     if suffixes.endswith(".osm") or suffixes.endswith(".xml"):
         features = read_osm_xml(source)
+    elif suffixes.endswith(".osm.pbf") or suffixes.endswith(".pbf"):
+        features = read_pbf(source)
     elif suffixes.endswith(".geojson") or suffixes.endswith(".json"):
         features = read_geojson(source)
     else:
-        raise ValueError("Supported inputs are OSM XML (.osm/.xml) and GeoJSON (.geojson/.json), not PBF.")
+        raise ValueError("Supported inputs are OSM XML (.osm/.xml), OSM PBF (.pbf), and GeoJSON (.geojson/.json).")
 
     destination.parent.mkdir(parents=True, exist_ok=True)
     document = {
@@ -309,14 +314,46 @@ def convert(source: Path, destination: Path) -> dict[str, int]:
     return counts
 
 
+def read_pbf(path: Path) -> list[dict[str, Any]]:
+    osmium = shutil.which("osmium")
+    if not osmium:
+        raise ValueError("PBF input requires osmium-tool; install it and retry.")
+    with tempfile.TemporaryDirectory(prefix="male-osm-") as temporary:
+        extract = Path(temporary) / "male.osm.pbf"
+        geojson = Path(temporary) / "male.geojson"
+        subprocess.run(
+            [
+                osmium,
+                "extract",
+                "--bbox",
+                "73.47,4.14,73.55,4.22",
+                "--strategy",
+                "complete_ways",
+                "--output",
+                str(extract),
+                str(path),
+            ],
+            check=True,
+            capture_output=True,
+            text=True,
+        )
+        subprocess.run(
+            [osmium, "export", "--output-format=geojson", "--output", str(geojson), str(extract)],
+            check=True,
+            capture_output=True,
+            text=True,
+        )
+        return read_geojson(geojson)
+
+
 def main() -> int:
     project_root = Path(__file__).resolve().parents[2]
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "source",
         nargs="?",
-        default=str(project_root / "data" / "osm" / "male.osm"),
-        help="Source .osm/.xml or GeoJSON file (default: data/osm/male.osm).",
+        default=str(project_root / "data" / "osm" / "maldives-261227.osm.pbf"),
+        help="Source .osm/.xml, .pbf, or GeoJSON file (default: data/osm/maldives-261227.osm.pbf).",
     )
     parser.add_argument(
         "-o",
@@ -327,8 +364,10 @@ def main() -> int:
     args = parser.parse_args()
     try:
         counts = convert(Path(args.source), Path(args.output))
-    except (OSError, ET.ParseError, json.JSONDecodeError, ValueError, TypeError, IndexError) as error:
+    except (OSError, ET.ParseError, json.JSONDecodeError, ValueError, TypeError, IndexError, subprocess.CalledProcessError) as error:
         print(f"OSM import failed: {error}", file=sys.stderr)
+        if isinstance(error, subprocess.CalledProcessError) and error.stderr:
+            print(error.stderr.strip(), file=sys.stderr)
         return 1
     print(f"Wrote {args.output}")
     print(", ".join(f"{key}: {value}" for key, value in counts.items()))

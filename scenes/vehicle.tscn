@@ -1,0 +1,13 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/vehicle/vehicle_controller.gd" id="1_vehicle"]
+
+[sub_resource type="BoxShape3D" id="VehicleCollision"]
+size = Vector3(1.95, 1.25, 4.1)
+
+[node name="Vehicle" type="CharacterBody3D" groups=["drivable_vehicle", "traffic_vehicle"]]
+script = ExtResource("1_vehicle")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+position = Vector3(0, 0.72, 0)
+shape = SubResource("VehicleCollision")

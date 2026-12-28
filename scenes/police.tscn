@@ -1,0 +1,14 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/ai/police_agent.gd" id="1_police"]
+
+[sub_resource type="CapsuleShape3D" id="PoliceCollision"]
+radius = 0.3
+height = 1.8
+
+[node name="PoliceOfficer" type="CharacterBody3D" groups=["police"]]
+script = ExtResource("1_police")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+position = Vector3(0, 0.9, 0)
+shape = SubResource("PoliceCollision")

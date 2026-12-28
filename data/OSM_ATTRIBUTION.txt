@@ -1,0 +1,14 @@
+No OpenStreetMap extract is bundled with this project yet.
+
+Drop an uncompressed .osm XML or .geojson extract in data/osm/. Run
+`python scripts/tools/import_male_osm.py` from the Godot project directory;
+the generated runtime FeatureCollection is written to
+data/imported/male_osm.geojson. The runtime uses this output when it exists.
+
+Before adding or redistributing OSM-derived data, record its source URL,
+extraction date, geographic bounds, and applicable OpenStreetMap attribution
+and ODbL notices here. Attribution must identify "© OpenStreetMap contributors"
+and link to https://www.openstreetmap.org/copyright. Do not claim OSM-derived
+features are included until the extract and source metadata are present.
+
+Attribution text for a future extract must identify "© OpenStreetMap contributors" and link to https://www.openstreetmap.org/copyright. Do not claim OSM-derived features are included until the extract and its source metadata are actually present.
